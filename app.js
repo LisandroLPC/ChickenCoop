@@ -772,7 +772,40 @@ function addMov(){
   if(!S.caja[day])S.caja[day]=[];S.caja[day].push(row);save();render();
   sbUp('caja_movimientos',row);
 }
-function delMov(id){if(sesion?.rol!=='dueno')return alert('Solo el Dueño puede eliminar. Pedile que ingrese con su PIN para borrar esto.');S.caja[day]=(S.caja[day]||[]).filter(x=>x.id!==id);save();render();sbDel('caja_movimientos',id);}
+function delMov(id){
+  if(sesion?.rol!=='dueno')return alert('Solo el Dueño puede eliminar. Pedile que ingrese con su PIN para borrar esto.');
+  const m=(S.caja[day]||[]).find(x=>x.id===id);if(!m)return;
+  if(m.cliente_cc_id&&m.tipo==='ingreso')return delPagoCC(m);
+  if(!confirm(`¿Eliminar este movimiento?\n${m.descripcion} · ${$m(m.monto)}`))return;
+  S.caja[day]=S.caja[day].filter(x=>x.id!==id);save();render();sbDel('caja_movimientos',id);
+}
+// Borrar un cobro de Cta.Cte.: las facturas que pagaba vuelven a quedar pendientes
+function delPagoCC(m){
+  // Un pago mixto son dos movimientos (efectivo + transferencia): se borran juntos
+  const partes=S.caja[day].filter(x=>x.id===m.id||(x.cliente_cc_id===m.cliente_cc_id&&x.tipo==='ingreso'&&x.descripcion===m.descripcion&&x.time===m.time&&x.metodo!==m.metodo));
+  const total=partes.reduce((s,x)=>s+(+x.monto),0),tks=facturasDelPago(m,total);
+  const det=tks?`Vuelven a quedar PENDIENTES:\n${tks.map(t=>`• ${fDL(t.day)} — ${$m(t.total)}`).join('\n')}`:'⚠ No pude identificar qué facturas pagaba: van a seguir marcadas como pagadas y el saldo no va a coincidir.';
+  if(!confirm(`¿Eliminar este pago de ${$m(total)}${partes.length>1?' (efectivo + transferencia)':''}?\n\n${det}`))return;
+  const ids=new Set(partes.map(x=>x.id)),tids=new Set((tks||[]).map(t=>t.ticketId)),ventas=[];
+  Object.values(S.ve).forEach(arr=>arr.forEach(v=>{
+    if(v.cliente_cc_id===m.cliente_cc_id&&tids.has(v.ticket_id||v.id)){v.cc_pagado=false;ventas.push(v);}
+  }));
+  S.caja[day]=S.caja[day].filter(x=>!ids.has(x.id));
+  save();render();toast(tks?'Pago eliminado · facturas pendientes de nuevo':'Pago eliminado');
+  if(ventas.length)sbUp('ventas',ventas.map(ventaRow));
+  ids.forEach(x=>sbDel('caja_movimientos',x));
+}
+// Facturas que cubrió un pago: las pagadas de las fechas que dice la descripción y que suman justo el monto
+function facturasDelPago(m,total){
+  const desc=String(m.descripcion||''),fechas=new Set(desc.slice(desc.lastIndexOf('Ticket')).match(/\d{2}\/\d{2}\/\d{4}/g)||[]);
+  const cand=ticketsCliente(m.cliente_cc_id).filter(t=>t.cc&&t.pagado&&fechas.has(fDL(t.day))).sort((a,b)=>b.day.localeCompare(a.day)||timeToMin(b.time)-timeToMin(a.time)).slice(0,20);
+  const buscar=(i,resta,sel)=>{
+    if(Math.abs(resta)<0.5&&sel.length&&new Set(sel.map(t=>fDL(t.day))).size===fechas.size)return sel;
+    if(i>=cand.length||resta<-0.5)return null;
+    return buscar(i+1,resta-cand[i].total,[...sel,cand[i]])||buscar(i+1,resta,sel);
+  };
+  return buscar(0,total,[]);
+}
 
 /* Cierre de caja */
 function calcCierre(){
