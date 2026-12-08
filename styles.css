@@ -322,3 +322,21 @@ tr:hover td{background:rgba(208,2,27,.06)}
 .lote-card-header{display:flex;justify-content:space-between;align-items:flex-start}
 .lote-card-items{margin-top:6px;border-top:1px solid var(--br);padding-top:6px}
 .pago-row{display:flex;gap:6px;align-items:flex-end}
+
+/* ── Ticket de venta ── */
+.tk-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px}
+.tk-box{background:var(--sf,#fff);border-radius:12px;padding:14px;width:100%;max-width:340px;max-height:92vh;overflow:auto}
+.tk-prev{background:#fff;color:#000;border:1px solid #ddd;border-radius:6px;padding:10px}
+.tkp{font-family:'DM Mono',monospace;font-size:11px;line-height:1.35;color:#000}
+.tkp-head{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.tkp-logo{width:60px;height:60px;object-fit:contain;flex:none}
+.tkp-c{text-align:center}.tkp-b{font-weight:700}.tkp-g{font-size:14px}.tkp-s{font-size:9px}
+.tkp-r{display:flex;justify-content:space-between;gap:8px}
+.tkp-hr{border-top:1px dashed #000;margin:5px 0}
+#tk-print{display:none}
+@media print{
+  @page{size:80mm auto;margin:0}
+  body>*:not(#tk-print){display:none!important}
+  #tk-print{display:block!important;width:72mm;padding:2mm 4mm}
+  #tk-print .tkp{font-size:12px}
+}
