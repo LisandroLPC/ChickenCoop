@@ -427,7 +427,7 @@ function rCaja(){
 
   // ticket en proceso
   const tktTotal=ticketItems.reduce((s,x)=>s+x.total,0);
-  const vrOpts=S.vr.map(v=>{const g=sgV().find(x=>x.id===v.group_id);const p=precioCliente(tkClienteId,v.id);return`<option value="${v.id}" data-p="${p}" data-k="${v.qty_per_unit}">${esc(g?g.name+' › ':'')}${esc(v.name)}${p!==+(v.price||0)?' ★':''}</option>`}).join('');
+  const vrOpts=tkVarOpts('');
   const cliOpts=[...S.ccl].sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>`<option value="${c.id}" ${c.id===tkClienteId?'selected':''}>${esc(c.nombre)}</option>`).join('');
 
   // ventas del dia agrupadas por ticket_id
@@ -494,6 +494,7 @@ function rCaja(){
     ${!esHoy?`<div style="font-size:10px;color:var(--ac);font-family:var(--mo);margin:-2px 0 8px">⏱ Estás cargando ventas del ${fDL(day)}. Poné la hora real de cada venta para que los turnos queden bien.</div>`:''}
     <div class="fr">
       <div class="fl" style="flex:3"><label>Producto</label>
+        <input type="search" id="tk-buscar" placeholder="🔍 Buscar producto…" autocomplete="off" oninput="filtrarTKVar(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();const q=document.getElementById('tk-qty');q.focus();q.select();}" style="width:100%;margin-bottom:5px">
         <select id="tk-var" onchange="onTKVar()">${vrOpts||'<option value="">Sin variantes</option>'}</select>
       </div>
       <div class="fl" style="max-width:58px"><label>Cant.</label>
@@ -507,7 +508,7 @@ function rCaja(){
       <button class="btn" onclick="addTKItem()" style="align-self:flex-end;background:var(--sf2)">+ Ítem</button>
     </div>
     <!-- items del ticket en proceso -->
-    <div id="tk-items"></div>
+    <div id="tk-items">${tkItemsHTML()}</div>
     ${ticketItems.length?`
     <div class="sep"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -673,16 +674,33 @@ function calcTKMixto(){
   const el=document.getElementById('tk-pago-ef-calc');
   if(el)el.value=tr>0?(tr>=tot?'—':$m(tot-tr)):'';
 }
-function renderTKItems(){
-  const list=document.getElementById('tk-items');if(!list)return;
-  if(!ticketItems.length){list.innerHTML='';return;}
+// Detalle del ticket en proceso: cada ítem con su ✕ para borrarlo sin cancelar el ticket
+function tkItemsHTML(){
+  if(!ticketItems.length)return'';
   const tot=ticketItems.reduce((s,x)=>s+x.total,0);
-  list.innerHTML=`<div style="margin-top:8px;border-top:1px solid var(--br);padding-top:8px">`
-    +ticketItems.map((x,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--br)">
-      <div style="font-size:12px">${esc(x.nombre)} ×${x.qty}${x.desc>0?` <span class="tag tc">-${x.desc}%</span>`:''}</div>
-      <div style="display:flex;align-items:center;gap:6px"><span style="font-family:var(--mo);font-size:12px;color:var(--tx)">${$m(x.total)}</span><button class="dbtn" onclick="rmTKItem(${i})">✕</button></div>
-    </div>`).join('')
-    +`<div style="display:flex;justify-content:space-between;padding:6px 0;font-weight:600"><span style="font-size:12px">Subtotal</span><span style="font-family:var(--mo);font-size:14px;color:var(--tx)">${$m(tot)}</span></div></div>`;
+  return`<div style="margin-top:10px;border:1px solid var(--br2);border-radius:8px;padding:8px 10px;background:var(--sf2)">
+    <div style="font-size:9px;color:var(--tx2);font-family:var(--mo);letter-spacing:.5px;margin-bottom:4px">DETALLE DEL TICKET (${ticketItems.length} ${ticketItems.length===1?'ítem':'ítems'})</div>`
+    +ticketItems.map((x,i)=>{const esKg=x.unit==='kg'&&(+x.kpu||1)===1;const q=esKg?(+x.qty).toLocaleString('es-AR',{maximumFractionDigits:3})+' kg':x.qty+' u';
+      return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--br)">
+      <div style="font-size:12px;min-width:0"><div style="font-weight:600">${esc(x.nombre)}</div><div style="font-size:10px;color:var(--tx3);font-family:var(--mo)">${q} × ${$m(x.price)}${x.desc>0?` · -${x.desc}%`:''}</div></div>
+      <div style="display:flex;align-items:center;gap:8px;flex:none"><span style="font-family:var(--mo);font-size:13px;color:var(--tx)">${$m(x.total)}</span><button class="dbtn" title="Quitar ítem" onclick="rmTKItem(${i})" style="font-size:14px;padding:2px 8px">✕</button></div>
+    </div>`;}).join('')
+    +`<div style="display:flex;justify-content:space-between;padding-top:6px;font-weight:600"><span style="font-size:12px">Subtotal</span><span style="font-family:var(--mo);font-size:14px;color:var(--tx)">${$m(tot)}</span></div></div>`;
+}
+// Buscador de productos: filtra la lista por nombre (sin importar mayúsculas ni acentos)
+function tkNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function tkVarOpts(filtro){
+  const pal=tkNorm(filtro).split(/\s+/).filter(Boolean);
+  return S.vr.map(v=>{const g=sgV().find(x=>x.id===v.group_id);const nom=(g?g.name+' › ':'')+v.name;
+    if(pal.length&&!pal.every(w=>tkNorm(nom).includes(w)))return'';
+    const p=precioCliente(tkClienteId,v.id);
+    return`<option value="${v.id}" data-p="${p}" data-k="${v.qty_per_unit}">${esc(g?g.name+' › ':'')}${esc(v.name)}${p!==+(v.price||0)?' ★':''}</option>`}).join('');
+}
+function filtrarTKVar(q){
+  const sel=document.getElementById('tk-var');if(!sel)return;
+  const h=tkVarOpts(q);
+  sel.innerHTML=h||'<option value="">Sin resultados</option>';
+  onTKVar();
 }
 function addTKItem(){
   const s=document.getElementById('tk-var'),o=s?.options[s.selectedIndex];
@@ -694,8 +712,9 @@ function addTKItem(){
   ticketItems.push({varId,groupId:vr?.group_id,nombre,qty,kpu,price,desc,total:qty*price*(1-desc/100),stockUsed:qty*kpu,unit:gr?.unit||'kg'});
   document.getElementById('tk-qty').value='1';document.getElementById('tk-desc').value='';
   render();
+  setTimeout(()=>document.getElementById('tk-buscar')?.focus(),50);
 }
-function rmTKItem(i){ticketItems.splice(i,1);render();}
+function rmTKItem(i){const x=ticketItems[i];if(!x)return;if(!confirm(`¿Quitar "${x.nombre}" (${$m(x.total)}) del ticket?`))return;ticketItems.splice(i,1);render();}
 function cancelarTicket(){if(!ticketItems.length)return;if(!confirm('¿Cancelar el ticket en proceso?'))return;ticketItems=[];pagoSeleccionado='Efectivo';tkClienteId=null;render();}
 function selPago(tipo){
   pagoSeleccionado=tipo;
