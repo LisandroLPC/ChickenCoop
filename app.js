@@ -493,11 +493,13 @@ function rCaja(){
     </div>
     ${!esHoy?`<div style="font-size:10px;color:var(--ac);font-family:var(--mo);margin:-2px 0 8px">⏱ Estás cargando ventas del ${fDL(day)}. Poné la hora real de cada venta para que los turnos queden bien.</div>`:''}
     <div class="fr">
-      <div class="fl" style="flex:3"><label>Producto</label>
-        <input type="search" id="tk-buscar" placeholder="🔍 Buscar producto…" autocomplete="off" oninput="filtrarTKVar(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();const q=document.getElementById('tk-qty');q.focus();q.select();}" style="width:100%;margin-bottom:5px">
-        <select id="tk-var" onchange="onTKVar()">${vrOpts||'<option value="">Sin variantes</option>'}</select>
+      <input type="search" id="tk-buscar" placeholder="🔍 Buscar producto…" autocomplete="off" oninput="filtrarTKVar(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();const q=document.getElementById('tk-qty');q.focus();q.select();}" style="width:100%;flex-basis:100%">
+    </div>
+    <div class="fr" style="flex-wrap:nowrap">
+      <div class="fl" style="flex:3;min-width:0"><label>Producto</label>
+        <select id="tk-var" onchange="onTKVar()" style="min-width:0">${vrOpts||'<option value="">Sin variantes</option>'}</select>
       </div>
-      <div class="fl" style="max-width:58px"><label>Cant.</label>
+      <div class="fl" style="max-width:72px;min-width:60px"><label>Cant.</label>
         <input type="number" id="tk-qty" value="1" min="0.1" step="0.1" oninput="calcTK()">
       </div>
     </div>
@@ -2432,11 +2434,11 @@ function tkAbrirOpciones(tid,d){
   const ov=document.createElement('div');ov.id='tk-ov';ov.className='tk-ov';
   ov.onclick=e=>{if(e.target===ov)tkCerrarOpciones();};
   ov.innerHTML=`<div class="tk-box">
-    <input type="text" class="ip" placeholder="${t.cli?'Cliente: '+esc(t.cli.nombre)+' (podés cambiarlo)':'Nombre del cliente (opcional, solo este ticket)'}" oninput="tkNombreManual=this.value;document.getElementById('tk-prev').innerHTML=tkHTML(tkDatos('${tid}','${d}'))" style="width:100%;margin-bottom:8px">
+    <input type="text" class="ip" placeholder="${t.cli?'Cliente: '+esc(t.cli.nombre)+' (podés cambiarlo)':'Nombre del cliente (opcional)'}" oninput="tkNombreManual=this.value;document.getElementById('tk-prev').innerHTML=tkHTML(tkDatos('${tid}','${d}'))" style="width:100%;margin-bottom:8px">
     <div class="tk-prev" id="tk-prev">${tkHTML(t)}</div>
-    <div style="display:flex;gap:8px;margin-top:10px">
-      <button class="btn btnp" style="flex:1" onclick="tkImprimir('${tid}','${d}')">🖨 Imprimir</button>
-      <button class="btn" style="flex:1;background:#25D366;color:#fff;border-color:#25D366" onclick="tkCompartir('${tid}','${d}')">📄 PDF / WhatsApp</button>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn btnp" style="flex:1 1 120px" onclick="tkImprimir('${tid}','${d}')">🖨 Imprimir</button>
+      <button class="btn" style="flex:1 1 140px;background:#25D366;color:#fff;border-color:#25D366" onclick="tkCompartir('${tid}','${d}')">📄 PDF / WhatsApp</button>
     </div>
     <button class="btn" style="width:100%;margin-top:8px" onclick="tkCerrarOpciones()">Cerrar</button>
   </div>`;

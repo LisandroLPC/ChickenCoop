@@ -324,8 +324,11 @@ tr:hover td{background:rgba(208,2,27,.06)}
 .pago-row{display:flex;gap:6px;align-items:flex-end}
 
 /* ── Ticket de venta ── */
-.tk-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px}
-.tk-box{background:var(--sf,#fff);border-radius:12px;padding:14px;width:100%;max-width:340px;max-height:92vh;overflow:auto}
+.tk-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;justify-content:center;padding:10px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tk-box{background:var(--sf,#fff);border-radius:12px;padding:12px;width:100%;max-width:340px;margin:auto;height:max-content}
+.tk-prev{overflow-wrap:anywhere}
+.tk-prev .tkp-r>span:first-child{min-width:0}
+.tk-prev .tkp-r>span:last-child{flex:none}
 .tk-prev{background:#fff;color:#000;border:1px solid #ddd;border-radius:6px;padding:10px}
 .tkp{font-family:'DM Mono',monospace;font-size:11px;line-height:1.35;color:#000}
 .tkp-head{display:flex;align-items:center;gap:8px;margin-bottom:2px}
@@ -334,6 +337,7 @@ tr:hover td{background:rgba(208,2,27,.06)}
 .tkp-r{display:flex;justify-content:space-between;gap:8px}
 .tkp-hr{border-top:1px dashed #000;margin:5px 0}
 #tk-print{display:none}
+@media (max-width:380px){.tk-prev{padding:8px}.tk-prev .tkp{font-size:10px}.tk-prev .tkp-logo{width:48px;height:48px}.tk-prev .tkp-g{font-size:13px}}
 @media print{
   @page{size:80mm auto;margin:0}
   body>*:not(#tk-print){display:none!important}
